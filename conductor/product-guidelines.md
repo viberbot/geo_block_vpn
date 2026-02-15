@@ -6,7 +6,7 @@
 - **Stateless Configuration:** The system should strive to be as stateless as possible. Any required state (like IP sets) should be easily regeneratable from the source configuration files.
 
 ## 📝 Configuration Standards
-- **Source-of-Truth Domain Lists:** Regional unblocking is controlled by simple text files (e.g., `uk-domains.txt`). These files are the primary interface for users to add or remove services.
+- **Source-of-Truth Configuration:** Regional unblocking is controlled by simple text files (e.g., `uk-domains.txt`) and automatic TLD-based rules (e.g., .fr, .uk). These are the primary interfaces for users to manage unblocking.
 - **Automated Updates:** The system MUST provide a mechanism (e.g., cron or file watchers) to automatically re-sync DNS and routing rules whenever the domain list files are modified.
 
 ## 🎨 Operational Guidelines

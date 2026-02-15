@@ -15,6 +15,7 @@ A robust, high-performance DNS-based gateway that seamlessly unblocks geo-restri
 
 ## 🛠️ Key Features
 - **Smart DNS Redirection:** Automatically identifies geo-blocked domains and routes them via SNI proxies connected to regional VPNs.
+- **Automatic Regional Routing:** Automatically routes all traffic for specific TLDs (e.g., .fr to France, .uk to UK) without requiring explicit domain lists.
 - **Multi-Region Support:** Easily toggle or add regional endpoints (UK, FR, etc.) using NordVPN/Gluetun.
 - **Network-Wide Ad-Blocking:** Built-in DNS filtering for all connected devices.
 - **Ease of Management:** Simple configuration for adding new domains and regions.
