@@ -1,0 +1,121 @@
+# =============================================================================
+# French Streaming Services - Domain List
+# =============================================================================
+
+# France TV (France Télévisions)
+france.tv
+www.france.tv
+francetv.fr
+www.francetv.fr
+francetvinfo.fr
+www.francetvinfo.fr
+sivideo.webservices.francetelevisions.fr
+staticftv-a.akamaihd.net
+
+# Disney+ France
+disneyplus.com
+www.disneyplus.com
+disney.com
+www.disney.com
+bamgrid.com
+disney.playback.edge.bamgrid.com
+disney.content.edge.bamgrid.com
+disney-portal.my.onetrust.com
+
+# TF1 (TF1, TMC, TFX, TF1 Séries Films)
+tf1.fr
+www.tf1.fr
+lci.fr
+www.lci.fr
+tf1info.fr
+www.tf1info.fr
+wat.tv
+www.wat.tv
+tf1.lci.fr
+
+# M6 (M6, W9, 6ter, Gulli)
+6play.fr
+www.6play.fr
+m6.fr
+www.m6.fr
+m6web.fr
+w9.fr
+www.w9.fr
+
+# Canal+ / MyCanal
+canalplus.com
+www.canalplus.com
+mycanal.fr
+www.mycanal.fr
+canal-plus.com
+www.canal-plus.com
+
+# Arte France
+arte.tv
+www.arte.tv
+api.arte.tv
+static-cdn.arte.tv
+
+# OCS (Orange Cinema Series)
+ocs.fr
+www.ocs.fr
+
+# Salto
+salto.fr
+www.salto.fr
+
+# Molotov TV
+molotov.tv
+www.molotov.tv
+
+# RMC Sport
+rmcsport.bfmtv.com
+www.rmcsport.bfmtv.com
+
+# beIN Sports France
+beinsports.com/fr
+www.beinsports.com/fr
+
+# France TV Sport
+sport.francetvinfo.fr
+www.sport.francetvinfo.fr
+
+# RMC Découverte
+rmcdecouverte.bfmtv.com
+
+# C8
+c8.fr
+www.c8.fr
+
+# CStar
+cstar.fr
+www.cstar.fr
+
+# Chérie 25
+cherie25.fr
+www.cherie25.fr
+
+# France Radio
+radiofrance.fr
+www.radiofrance.fr
+franceinter.fr
+www.franceinter.fr
+franceinfo.fr
+www.franceinfo.fr
+franceculture.fr
+www.franceculture.fr
+francemusique.fr
+www.francemusique.fr
+
+# Streaming Infrastructure
+cdn-a.stream.tf1.fr
+cdn-b.stream.tf1.fr
+videos.francetv.fr
+hls.francetv.fr
+
+# Authentication/API endpoints
+api-front.canal-plus.com
+hodor.canalplus.pro
+secure-gen-front.canal-plus.com
+pass-tech.canal-plus.com
+

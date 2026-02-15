@@ -1,0 +1,8 @@
+{
+  "track_id": "fix_sni_handshake_20260215",
+  "type": "bug",
+  "status": "new",
+  "created_at": "2026-02-15T12:00:00Z",
+  "updated_at": "2026-02-15T12:00:00Z",
+  "description": "Diagnose and fix SNI Proxy handshake error (PR_END_OF_FILE_ERROR) for geo-blocked services."
+}

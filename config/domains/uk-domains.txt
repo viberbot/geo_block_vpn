@@ -1,0 +1,102 @@
+# =============================================================================
+# UK Streaming Services - Domain List
+# =============================================================================
+
+# BBC (iPlayer, BBC News, BBC Sport)
+bbc.co.uk
+www.bbc.co.uk
+bbc.com
+www.bbc.com
+bbci.co.uk
+static.bbc.co.uk
+ssl.bbc.co.uk
+iplayer.bbc.co.uk
+www.iplayer.bbc.co.uk
+emp.bbci.co.uk
+mybbc.bbc.co.uk
+account.bbc.com
+session.bbc.com
+vs-hds-uk-live.akamaized.net
+vs-cmaf-push-uk-live.akamaized.net
+
+# ITV Hub
+itv.com
+www.itv.com
+itvpnp.live.ott.irdeto.com
+itvhub.itv.com
+www.itvhub.itv.com
+hub.itv.com
+magni.itv.com
+video.itv.com
+
+# Channel 4 (All 4)
+channel4.com
+www.channel4.com
+c4assets.com
+www.c4assets.com
+4od.channel4.com
+ais-streamer.channel4.com
+
+# My5 (Channel 5)
+my5.tv
+www.my5.tv
+channel5.com
+www.channel5.com
+demand5.channel5.com
+
+# Sky Go
+skygo.co.uk
+www.skygo.co.uk
+go.sky.com
+web.skygo.co.uk
+
+# BritBox UK
+britbox.co.uk
+www.britbox.co.uk
+britbox.com
+www.britbox.com
+
+# Now TV (Sky)
+nowtv.com
+www.nowtv.com
+watch.nowtv.com
+
+# UKTV Play
+uktvplay.co.uk
+uktvplay.uktv.co.uk
+www.uktvplay.co.uk
+
+# BBC Sounds
+sounds.bbc.co.uk
+www.sounds.bbc.co.uk
+
+# ITV News
+itvnews.com
+www.itvnews.com
+
+# Channel 4 News
+channel4.com/news
+
+# UK Sports
+skysports.com
+www.skysports.com
+watch.skysports.com
+
+# BT Sport
+sport.bt.com
+www.sport.bt.com
+
+# UK Radio
+radioplayer.co.uk
+www.radioplayer.co.uk
+
+# Additional BBC domains
+ssl.bbc.co.uk
+open.live.bbc.co.uk
+nav.files.bbci.co.uk
+sa.bbc.co.uk
+chartbeat.bbc.co.uk
+static.bbci.co.uk
+node.bbc.co.uk
+m.bbc.co.uk
+

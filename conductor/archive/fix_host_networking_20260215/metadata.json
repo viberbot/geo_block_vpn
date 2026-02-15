@@ -1,0 +1,8 @@
+{
+  "track_id": "fix_host_networking_20260215",
+  "type": "bug",
+  "status": "new",
+  "created_at": "2026-02-15T12:00:00Z",
+  "updated_at": "2026-02-15T12:00:00Z",
+  "description": "Analyze and fix the host networking stack interference caused by docker configuration."
+}

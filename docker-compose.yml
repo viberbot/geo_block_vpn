@@ -1,0 +1,149 @@
+# =============================================================================
+# Geo-Block VPN Gateway - Docker Compose Configuration
+# =============================================================================
+# STRATEGY: Dispatcher + Regional Sidecar Proxies
+# -----------------------------------------------------------------------------
+# 1. proxy-master (Host Port 443): The main entry point. Inspects SNI and
+#    dispatches to the correct regional endpoint.
+#
+# 2. Regional Sidecars (proxy-uk, proxy-fr): These use the network stack of 
+#    their respective Gluetun containers. They listen on 443 and forward 
+#    traffic to the actual destination through the VPN tunnel.
+#
+# 3. Network Isolation: All traffic is contained within vtuneemu_local_net.
+# =============================================================================
+
+services:
+  gluetun-uk:
+    image: qmcgaw/gluetun
+    container_name: gluetun-uk
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=nordvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - SERVER_COUNTRIES=United Kingdom
+      - DOT=off
+      - DNS_SERVER=103.86.98.98
+      - DNS_PLAINTEXT_ADDRESS=103.86.98.98
+      - DNS_CRYPTO=true
+      - DNS_CRYPTO_SERVER=nordvpn
+      - FIREWALL=on
+      - FIREWALL_INPUT_PORTS=443
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+      - SHADOWSOCKS=off
+      - TZ=${TZ}
+      - UPDATER_PERIOD=14400s
+      - CHOSEN_PROTOCOL=wireguard
+    restart: unless-stopped
+    networks:
+      local_net:
+        ipv4_address: 172.20.0.110
+
+  proxy-uk:
+    build:
+      context: .
+      dockerfile: proxy.Dockerfile
+    container_name: proxy-uk
+    network_mode: "service:gluetun-uk"
+    volumes:
+      - ./sniproxy.conf:/etc/sniproxy.conf:ro
+    command: ["sniproxy", "-c", "/etc/sniproxy.conf", "-f"]
+    depends_on:
+      - gluetun-uk
+    restart: unless-stopped
+
+  gluetun-fr:
+    image: qmcgaw/gluetun
+    container_name: gluetun-fr
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=nordvpn
+      - VPN_TYPE=wireguard
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - SERVER_COUNTRIES=France
+      - DOT=off
+      - DNS_SERVER=103.86.98.98
+      - DNS_PLAINTEXT_ADDRESS=103.86.98.98
+      - DNS_CRYPTO=true
+      - DNS_CRYPTO_SERVER=nordvpn
+      - FIREWALL=on
+      - FIREWALL_INPUT_PORTS=443
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+      - SHADOWSOCKS=off
+      - TZ=${TZ}
+      - UPDATER_PERIOD=14400s
+      - CHOSEN_PROTOCOL=wireguard
+    restart: unless-stopped
+    networks:
+      local_net:
+        ipv4_address: 172.20.0.111
+
+  proxy-fr:
+    build:
+      context: .
+      dockerfile: proxy.Dockerfile
+    container_name: proxy-fr
+    network_mode: "service:gluetun-fr"
+    volumes:
+      - ./sniproxy.conf:/etc/sniproxy.conf:ro
+    command: ["sniproxy", "-c", "/etc/sniproxy.conf", "-f"]
+    depends_on:
+      - gluetun-fr
+    restart: unless-stopped
+
+  proxy-master:
+    build:
+      context: .
+      dockerfile: proxy.Dockerfile
+    container_name: proxy-master
+    ports:
+      - "443:443"
+    command: >
+      sh -c "echo 'user daemon
+             pidfile /var/run/sniproxy.pid
+             resolver { 
+               nameserver 127.0.0.11
+               mode ipv4_only
+             }
+             listen 443 { 
+               protocol tls
+               table passthrough
+             }
+             table passthrough {
+               .*\.france\.tv gluetun-fr:443
+               .*\.francetv\.fr gluetun-fr:443
+               .*\.disneyplus\.com gluetun-fr:443
+               .*\.bamgrid\.com gluetun-fr:443
+               .*\.tf1\.fr gluetun-fr:443
+               .*\.6play\.fr gluetun-fr:443
+               .*\.canalplus\.com gluetun-fr:443
+               .*\.mycanal\.fr gluetun-fr:443
+               .*\.arte\.tv gluetun-fr:443
+               .*\.ocs\.fr gluetun-fr:443
+               .*\.molotov\.tv gluetun-fr:443
+               .* gluetun-uk:443
+             }' > /etc/sniproxy.conf &&
+             sniproxy -c /etc/sniproxy.conf -f"
+    depends_on:
+      - gluetun-uk
+      - gluetun-fr
+      - proxy-uk
+      - proxy-fr
+    restart: unless-stopped
+    networks:
+      local_net:
+        ipv4_address: 172.20.0.120
+
+networks:
+  local_net:
+    external: true
+    name: vtuneemu_local_net

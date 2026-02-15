@@ -1,0 +1,27 @@
+# =============================================================================
+# CoreDNS Configuration - DNS-Based SNI Redirection
+# =============================================================================
+
+. {
+    # Drop IPv6 lookups to force IPv4
+    template IN AAAA { rcode NOERROR }
+    
+    # Redirect all geo-blocked domains to the Host IP (192.168.68.60)
+    # The Host IP:10443 is mapped to the proxy-master container.
+    hosts {
+        192.168.68.60 bbc.co.uk www.bbc.co.uk bbc.com www.bbc.com bbci.co.uk
+        192.168.68.60 itv.com www.itv.com channel4.com www.channel4.com
+        192.168.68.60 my5.tv www.my5.tv skygo.co.uk www.skygo.co.uk
+        192.168.68.60 france.tv www.france.tv disneyplus.com www.disneyplus.com
+        192.168.68.60 tf1.fr www.tf1.fr 6play.fr www.6play.fr
+        fallthrough
+    }
+
+    # Forward all other queries to the existing Pi-hole (pihole_ns)
+    forward . 172.20.0.8
+    
+    cache 3600
+    errors
+    health :8080
+    log
+}

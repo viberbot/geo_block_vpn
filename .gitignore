@@ -1,0 +1,30 @@
+# Environment
+.env
+
+# Configuration (contains sensitive data)
+config/wireguard/
+config/pihole/
+config/logs/
+config/ipsets/
+
+# Backups
+backups/
+
+# Docker
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+*.tmp
+*.temp
+

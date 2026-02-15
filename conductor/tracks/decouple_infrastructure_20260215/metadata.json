@@ -1,0 +1,8 @@
+{
+  "track_id": "decouple_infrastructure_20260215",
+  "type": "chore",
+  "status": "new",
+  "created_at": "2026-02-15T12:00:00Z",
+  "updated_at": "2026-02-15T12:00:00Z",
+  "description": "Decouple Geo-Block Gateway from global infrastructure by removing non-essential configurations."
+}
