@@ -130,6 +130,9 @@ services:
                .*\.arte\.tv gluetun-fr:443
                .*\.ocs\.fr gluetun-fr:443
                .*\.molotov\.tv gluetun-fr:443
+               .*\.fr$ gluetun-fr:443
+               .*\.uk$ gluetun-uk:443
+               .*\.co\.uk$ gluetun-uk:443
                .* gluetun-uk:443
              }' > /etc/sniproxy.conf &&
              sniproxy -c /etc/sniproxy.conf -f"
