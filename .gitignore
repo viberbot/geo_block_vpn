@@ -6,6 +6,8 @@ config/wireguard/
 config/pihole/
 config/logs/
 config/ipsets/
+*_config*.txt
+*.png
 
 # Backups
 backups/

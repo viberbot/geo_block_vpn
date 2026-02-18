@@ -105,8 +105,8 @@ services:
       context: .
       dockerfile: proxy.Dockerfile
     container_name: proxy-master
-    ports:
-      - "443:443"
+    # ports:
+    #   - "443:443"
     command: >
       sh -c "echo 'user daemon
              pidfile /var/run/sniproxy.pid
@@ -141,12 +141,16 @@ services:
       - gluetun-fr
       - proxy-uk
       - proxy-fr
-    restart: unless-stopped
+    restart: "no"
     networks:
       local_net:
         ipv4_address: 172.20.0.120
+      infrastructure:
 
 networks:
   local_net:
     external: true
     name: vtuneemu_local_net
+  infrastructure:
+    external: true
+    name: global_infrastructure
