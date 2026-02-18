@@ -41,46 +41,62 @@ This is a **policy-based routing system** that uses:
 
 ### Network Diagram
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        Internet                                  │
-│                                                                  │
-│  ┌──────────┐    ┌──────────┐    ┌──────────┐                 │
-│  │ BBC UK   │    │Disney+ FR│    │ Netflix  │                 │
-│  │Servers   │    │ Servers  │    │ Servers  │                 │
-│  └────▲─────┘    └────▲─────┘    └────▲─────┘                 │
-└───────┼───────────────┼───────────────┼─────────────────────────┘
-        │               │               │
-        │ 194.156.*.*   │ 45.141.*.*    │ Your IP
-        │ (UK IP)       │ (FR IP)       │ (Direct)
-        │               │               │
-  ┌─────┴──────┐  ┌────┴──────┐       │
-  │ NordVPN UK │  │NordVPN FR │       │
-  │172.20.0.10 │  │172.20.0.11│       │
-  └─────▲──────┘  └────▲──────┘       │
-        │              │               │
-        └──────┬───────┘               │
-               │                       │
-        ┌──────┴───────────────────────┴──────┐
-        │   WireGuard VPN Gateway             │
-        │   172.20.0.20 / 10.13.13.1          │
-        │                                     │
-        │   ┌─────────────────────────┐      │
-        │   │ Routing Engine          │      │
-        │   │ ├─ iptables (marking)   │      │
-        │   │ ├─ ipset (IP lists)     │      │
-        │   │ ├─ policy routing       │      │
-        │   │ └─ NAT/masquerading     │      │
-        │   └─────────────────────────┘      │
-        └──────▲──────────────▲────────────────┘
-               │              │
-        ┌──────┴──────┐  ┌────┴──────┐
-        │   Your TV   │  │ Your Phone│
-        │ 10.13.13.2  │  │ 10.13.13.3│
-        │             │  │           │
-        │ WireGuard   │  │ WireGuard │
-        │   Client    │  │   Client  │
-        └─────────────┘  └───────────┘
+```mermaid
+graph TB
+    subgraph Internet
+        BBC[BBC UK Servers]
+        Disney[Disney+ FR Servers]
+        Netflix[Netflix/General Servers]
+    end
+
+    subgraph "Docker Network (local_net - 172.20.0.0/16)"
+        direction TB
+        subgraph "VPN Gateways"
+            NordUK["NordVPN UK<br/>172.20.0.10"]
+            NordFR["NordVPN FR<br/>172.20.0.11"]
+        end
+
+        subgraph "Core Services"
+            CoreDNS["CoreDNS<br/>172.20.0.2"]
+            Pihole["Pi-hole<br/>172.20.0.8"]
+        end
+
+        WG_GW["WireGuard VPN Gateway<br/>172.20.0.20 / 10.13.13.1"]
+
+        subgraph "Routing Engine (Inside GW)"
+            IPTables[iptables Marking]
+            IPSet[IPSet Lists]
+            PolicyRouting[Policy Routing]
+        end
+    end
+
+    subgraph "Clients (VPN Tunnel - 10.13.13.0/24)"
+        TV["Your TV<br/>10.13.13.2"]
+        Phone["Your Phone<br/>10.13.13.3"]
+    end
+
+    %% Client Connectivity
+    TV -- WireGuard --> WG_GW
+    Phone -- WireGuard --> WG_GW
+
+    %% Routing Logic
+    WG_GW --> IPTables
+    IPTables --> IPSet
+    IPTables --> PolicyRouting
+
+    %% Exit Paths
+    PolicyRouting -- "Mark 0x1 (UK)" --> NordUK
+    PolicyRouting -- "Mark 0x2 (FR)" --> NordFR
+    PolicyRouting -- "No Mark (Direct)" --> Netflix
+
+    %% VPN Exit
+    NordUK -- "UK IP" --> BBC
+    NordFR -- "FR IP" --> Disney
+
+    %% DNS Flow
+    WG_GW -.-> CoreDNS
+    CoreDNS -.-> Pihole
+    Pihole -.-> Internet
 ```
 
 ### IP Address Plan
@@ -263,186 +279,55 @@ iptables -A FORWARD \
 
 ### Flow 1: BBC iPlayer (UK Content)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Step 1: DNS Resolution                                       │
-│ TV (10.13.13.2) → "www.bbc.co.uk"                          │
-│                                                             │
-│ DNS Query Path:                                             │
-│ TV → WireGuard GW → CoreDNS (172.20.0.2) → Pi-hole →       │
-│ → Public DNS (1.1.1.1)                                      │
-│                                                             │
-│ Result: www.bbc.co.uk = 151.101.192.81                     │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 2: DNS-to-IPSet Update (background cron)               │
-│ Script: /scripts/dns-to-ipset.sh                           │
-│                                                             │
-│ Every 5 minutes:                                            │
-│ - Resolve all domains in uk-domains.txt                    │
-│ - Add IPs to uk_ips IPSet                                  │
-│                                                             │
-│ Result: 151.101.192.81 ∈ uk_ips                            │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 3: HTTP Request                                         │
-│ TV → "GET https://www.bbc.co.uk/iplayer"                   │
-│                                                             │
-│ Packet Details:                                             │
-│ - Source: 10.13.13.2 (TV)                                  │
-│ - Destination: 151.101.192.81:443 (BBC)                    │
-│ - Protocol: TCP                                             │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 4: WireGuard Gateway - Packet Reception                │
-│ Interface: wg0 (10.13.13.1)                                │
-│                                                             │
-│ Decrypts WireGuard packet                                   │
-│ Inner packet: 10.13.13.2 → 151.101.192.81:443             │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 5: IPTables Mangle - Packet Inspection                 │
-│ Table: mangle                                               │
-│ Chain: PREROUTING                                           │
-│                                                             │
-│ Check: Is 151.101.192.81 in uk_ips?                        │
-│ Result: YES ✓                                               │
-│                                                             │
-│ Action: MARK --set-mark 0x1                                 │
-│ Packet now has: fwmark = 0x1                                │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 6: Policy Routing - Route Selection                    │
-│ Kernel checks: ip rule show                                 │
-│                                                             │
-│ Rule match: fwmark 0x1 → table uk_vpn (priority 100)       │
-│                                                             │
-│ Lookup table uk_vpn:                                        │
-│   default via 172.20.0.10 dev eth0                         │
-│                                                             │
-│ Decision: Route through 172.20.0.10 (NordVPN UK)           │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 7: IPTables NAT - Source NAT                          │
-│ Table: nat                                                  │
-│ Chain: POSTROUTING                                          │
-│                                                             │
-│ Rule: -s 10.13.13.0/24 -j MASQUERADE                       │
-│                                                             │
-│ Before: 10.13.13.2 → 151.101.192.81                       │
-│ After:  172.20.0.20 → 151.101.192.81                      │
-│ (Gateway's IP on Docker network)                           │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 8: Forward to NordVPN UK Container                     │
-│ Gateway sends packet to: 172.20.0.10                       │
-│                                                             │
-│ Docker network routing: eth0 → 172.20.0.10                │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 9: NordVPN UK Container                                │
-│ Container IP: 172.20.0.10                                  │
-│ VPN Status: Connected to uk2145.nordvpn.com                │
-│                                                             │
-│ Actions:                                                    │
-│ 1. Receives packet from gateway                            │
-│ 2. Encrypts with NordLynx (WireGuard)                     │
-│ 3. Sends through VPN tunnel                                │
-│                                                             │
-│ Exit IP: 194.156.224.55 (UK)                               │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 10: Internet                                           │
-│ Request appears to originate from:                          │
-│ Source IP: 194.156.224.55 (UK)                             │
-│ Destination: 151.101.192.81 (BBC)                          │
-│                                                             │
-│ BBC Server checks: "Request from UK IP ✓"                  │
-│ Response: HTTP 200 OK + iPlayer content                    │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 11: Response Path (reverse)                            │
-│ BBC → NordVPN UK → Gateway → TV                            │
-│                                                             │
-│ Connection tracking ensures return path                     │
-│ TV receives: Full BBC iPlayer access ✓                     │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+sequenceDiagram
+    participant TV as TV (10.13.13.2)
+    participant GW as WireGuard Gateway (172.20.0.20)
+    participant DNS as DNS (CoreDNS/Pi-hole)
+    participant IPSet as IPSet (uk_ips)
+    participant NordUK as NordVPN UK (172.20.0.10)
+    participant BBC as BBC Servers (UK)
+
+    Note over TV, BBC: Step 1: DNS Resolution
+    TV->>GW: DNS Query: www.bbc.co.uk
+    GW->>DNS: Forward Query
+    DNS-->>TV: Result: 151.101.192.81
+
+    Note over GW, IPSet: Step 2: IPSet Update (Background)
+    loop Every 5 Minutes
+        IPSet->>DNS: Resolve uk-domains.txt
+        DNS-->>IPSet: Add 151.101.192.81 to uk_ips
+    end
+
+    Note over TV, BBC: Step 3-11: Request & Routing
+    TV->>GW: HTTPS GET 151.101.192.81
+    GW->>GW: iptables: Check 151.101.192.81 in uk_ips?
+    GW->>GW: Action: Set fwmark 0x1
+    GW->>GW: Policy Routing: Use Table uk_vpn
+    GW->>NordUK: Forward via 172.20.0.10 (MASQUERADE)
+    NordUK->>BBC: Exit via UK Tunnel
+    BBC-->>NordUK: Response (200 OK)
+    NordUK-->>GW: Return Traffic
+    GW-->>TV: Decrypt & Deliver
 ```
 
 ### Flow 2: Netflix (Direct Connection)
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│ Step 1: DNS Resolution                                       │
-│ TV → "www.netflix.com"                                      │
-│ Result: 52.84.219.33                                        │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 2: HTTP Request                                         │
-│ TV → "GET https://www.netflix.com"                         │
-│ Packet: 10.13.13.2 → 52.84.219.33:443                     │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 3: IPTables Mangle - Packet Inspection                 │
-│ Check: Is 52.84.219.33 in uk_ips? NO                       │
-│ Check: Is 52.84.219.33 in fr_ips? NO                       │
-│                                                             │
-│ Result: Packet NOT marked (fwmark = 0)                     │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 4: Policy Routing - Default Route                      │
-│ Kernel checks: ip rule show                                 │
-│                                                             │
-│ No fwmark match → Use default rule (priority 32766)        │
-│ Lookup table: main                                          │
-│                                                             │
-│ Decision: Direct to internet (NO VPN)                       │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 5: NAT and Direct Routing                             │
-│ Source NAT: 10.13.13.2 → Host's public IP                 │
-│ Route: Direct via host gateway                              │
-│                                                             │
-│ NO VPN overhead                                             │
-│ Maximum speed ✓                                             │
-└─────────────────────────────────────────────────────────────┘
-         │
-         ▼
-┌─────────────────────────────────────────────────────────────┐
-│ Step 6: Internet                                            │
-│ Request from your real public IP                           │
-│ Netflix: Normal access, full speed                          │
-│                                                             │
-│ Response: Netflix content (direct, fast)                    │
-└─────────────────────────────────────────────────────────────┘
+```mermaid
+sequenceDiagram
+    participant TV as TV (10.13.13.2)
+    participant GW as WireGuard Gateway (172.20.0.20)
+    participant IPSet as IPSets (uk_ips / fr_ips)
+    participant Netflix as Netflix Servers
+
+    TV->>GW: HTTPS GET 52.84.219.33 (Netflix)
+    GW->>GW: iptables: Check in uk_ips? (NO)
+    GW->>GW: iptables: Check in fr_ips? (NO)
+    GW->>GW: Action: No mark (fwmark 0)
+    GW->>GW: Policy Routing: Use Table main (Direct)
+    GW->>Netflix: Forward via Host ISP (MASQUERADE)
+    Netflix-->>GW: Response
+    GW-->>TV: Deliver
 ```
 
 ---
