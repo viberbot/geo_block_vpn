@@ -39,6 +39,9 @@ docker compose up -d
 
 To use the gateway, you must point your devices' DNS settings to your host's IP address.
 
+> [!NOTE]
+> **DNS Steering**: For the proxy to work, the DNS server must resolve specific domains (like `bbc.co.uk`) to the IP address of this host. If you are not using the included CoreDNS service, you must manually configure your DNS provider to "steer" these domains to this gateway.
+
 ### Option A: Router Level (Recommended)
 Set your router's LAN/DHCP DNS server to your host's IP. This will automatically unblock all devices in your home.
 

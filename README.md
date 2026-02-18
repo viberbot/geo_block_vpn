@@ -19,7 +19,10 @@ A **DNS-based SNI Proxy gateway** that automatically routes geo-restricted strea
 
 This project uses an **SNI Proxy Dispatcher** model:
 
-1. **CoreDNS** identifies geo-blocked domains and resolves them to the gateway's internal IP.
+> [!IMPORTANT]
+> **DNS Resolution is Required**: This gateway does NOT automatically intercept traffic. You must configure your network's DNS (e.g., using the included CoreDNS/Pi-hole or your own) to resolve geo-blocked domains to the `proxy-master` IP.
+
+1. **CoreDNS** (or your own DNS) identifies geo-blocked domains and resolves them to the gateway's internal IP.
 2. **proxy-master** (SNI Proxy) receives the TLS connection, inspects the SNI hostname.
 3. Traffic is dispatched to a **Regional Sidecar** (UK or France).
 4. The sidecar exits via a **Gluetun** container connected to NordVPN.
